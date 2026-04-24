@@ -50,6 +50,7 @@ func main() {
 			"cwd defaults to $HOME and supports ~ expansion. " +
 			"A non-zero exit_code from a process that ran to completion is normal " +
 			"and is reported in exit_code, not error.",
+		InputSchema: runCommandInputSchema(),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in RunCommandInput) (*mcp.CallToolResult, RunCommandOutput, error) {
 		out := runCommand(ctx, cfg, in)
 		// Also include a text rendering of the structured output for clients

@@ -14,6 +14,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/google/jsonschema-go/jsonschema"
 )
 
 const (
@@ -23,11 +25,47 @@ const (
 )
 
 type RunCommandInput struct {
-	Command        string   `json:"command" jsonschema:"the binary to run, e.g. \"git\", \"ls\", \"brew\""`
-	Args           []string `json:"args,omitempty" jsonschema:"arguments passed to the binary"`
-	CWD            string   `json:"cwd,omitempty" jsonschema:"working directory; defaults to $HOME. Supports ~ expansion."`
-	TimeoutSeconds int      `json:"timeout_seconds,omitempty" jsonschema:"hard timeout for the process. Default 30, max 300."`
-	Stdin          string   `json:"stdin,omitempty" jsonschema:"data piped to the process's stdin"`
+	Command        string   `json:"command"`
+	Args           []string `json:"args,omitempty"`
+	CWD            string   `json:"cwd,omitempty"`
+	TimeoutSeconds int      `json:"timeout_seconds,omitempty"`
+	Stdin          string   `json:"stdin,omitempty"`
+}
+
+// runCommandInputSchema is declared explicitly rather than inferred from
+// RunCommandInput because jsonschema-go emits `type: ["null", "array"]` for
+// any Go slice, and several MCP clients/tool-use adapters only handle a
+// single-string `type` — they silently drop the declaration and then
+// string-coerce the value, which breaks validation on the server side.
+func runCommandInputSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{
+		Type: "object",
+		Properties: map[string]*jsonschema.Schema{
+			"command": {
+				Type:        "string",
+				Description: `the binary to run, e.g. "git", "ls", "brew"`,
+			},
+			"args": {
+				Type:        "array",
+				Items:       &jsonschema.Schema{Type: "string"},
+				Description: "arguments passed to the binary",
+			},
+			"cwd": {
+				Type:        "string",
+				Description: "working directory; defaults to $HOME. Supports ~ expansion.",
+			},
+			"timeout_seconds": {
+				Type:        "integer",
+				Description: "hard timeout for the process. Default 30, max 300.",
+			},
+			"stdin": {
+				Type:        "string",
+				Description: "data piped to the process's stdin",
+			},
+		},
+		Required:             []string{"command"},
+		AdditionalProperties: &jsonschema.Schema{Not: &jsonschema.Schema{}},
+	}
 }
 
 type RunCommandOutput struct {
